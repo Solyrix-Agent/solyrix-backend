@@ -9,25 +9,6 @@ const webhookReceiver = new WebhookReceiver(apiKey, apiSecret);
 
 export const handleWebhook = async (req, res) => {
     try {
-        console.log('Webhook received:', {
-            hasBody: !!req.body,
-            bodyType: typeof req.body,
-            isBuffer: Buffer.isBuffer(req.body),
-            contentType: req.headers['content-type'],
-            hasAuth: !!req.headers.authorization
-        });
-
-        let body;
-        if (Buffer.isBuffer(req.body)) {
-            body = req.body.toString('utf8');
-        } else if (typeof req.body === 'string') {
-            body = req.body;
-        } else if (typeof req.body === 'object') {
-            body = JSON.stringify(req.body);
-        } else {
-            throw new Error('Unexpected body type: ' + typeof req.body);
-        }
-
         const event = await webhookReceiver.receive(
             body,
             req.headers.authorization
@@ -35,7 +16,6 @@ export const handleWebhook = async (req, res) => {
 
         switch (event.event) {
             case 'room_finished':
-                console.log('🍅Room ended:', event.room);
                 await onRoomEnded(event);
                 break;
 
@@ -43,7 +23,7 @@ export const handleWebhook = async (req, res) => {
                 break;
         }
 
-        res.status(200).send('OK');
+        res.status(200).send('success');
     } catch (error) {
         console.error('Webhook error:', error);
         res.status(400).json({ error: 'Invalid webhook' });
@@ -51,6 +31,5 @@ export const handleWebhook = async (req, res) => {
 };
 
 async function onRoomEnded(event) {
-    const room = event.room;
-    console.log('Room ended:', room);
+    console.log("🍅🍅🍅🍅🍅🍅")
 }
