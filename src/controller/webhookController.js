@@ -9,6 +9,7 @@ const webhookReceiver = new WebhookReceiver(apiKey, apiSecret);
 
 export const handleWebhook = async (req, res) => {
     try {
+        let body
         const event = await webhookReceiver.receive(
             body,
             req.headers.authorization
