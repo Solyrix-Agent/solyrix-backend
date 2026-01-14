@@ -28,12 +28,10 @@ export const handleWebhook = async (req, res) => {
             throw new Error('Unexpected body type: ' + typeof req.body);
         }
 
-        const event = webhookReceiver.receive(
+        const event = await webhookReceiver.receive(
             body,
             req.headers.authorization
         );
-
-        console.log('📨 Event type:', event.event);
 
         switch (event.event) {
             case 'room_finished':
@@ -42,7 +40,6 @@ export const handleWebhook = async (req, res) => {
                 break;
 
             default:
-                console.log('ℹ️ Unhandled event type:', event.event);
                 break;
         }
 
