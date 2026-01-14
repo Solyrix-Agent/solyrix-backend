@@ -9,8 +9,10 @@ const webhookReceiver = new WebhookReceiver(apiKey, apiSecret);
 
 export const handleWebhook = async (req, res) => {
     try {
+        const body = req.body.toString('utf8');
+
         const event = webhookReceiver.receive(
-            JSON.stringify(req.body),
+            body,
             req.headers.authorization
         );
 
