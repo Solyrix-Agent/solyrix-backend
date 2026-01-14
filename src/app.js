@@ -1,16 +1,15 @@
 import express from "express";
 import cors from "cors";
 import routes from "./routes/route.js";
+import { handleWebhook } from "./controller/webhookController.js";
 
 const app = express();
 app.use(cors({
     origin: "*"
 }));
 
-// For webhook endpoint, we need raw body for signature verification
-app.use('/webhook', express.raw({ type: 'application/json' }));
+app.post('/webhook', express.raw({ type: 'application/json' }), handleWebhook);
 
-// For all other routes, use JSON parsing
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use("/", routes);

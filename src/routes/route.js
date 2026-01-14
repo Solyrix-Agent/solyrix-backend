@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { makeCall } from '../controller/callController.js';
-import { handleWebhook } from '../controller/webhookController.js';
 
 const router = Router();
 
@@ -13,6 +12,5 @@ router.get("/", (req, res) => {
   });
 });
 router.post('/call', makeCall);
-router.post('/webhook', handleWebhook);
 
 export default router;
