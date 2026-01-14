@@ -9,7 +9,6 @@ const webhookReceiver = new WebhookReceiver(apiKey, apiSecret);
 
 export const handleWebhook = async (req, res) => {
     try {
-        // Debug logging
         console.log('Webhook received:', {
             hasBody: !!req.body,
             bodyType: typeof req.body,
@@ -18,14 +17,12 @@ export const handleWebhook = async (req, res) => {
             hasAuth: !!req.headers.authorization
         });
 
-        // Get body as string - handle both Buffer and already-parsed cases
         let body;
         if (Buffer.isBuffer(req.body)) {
             body = req.body.toString('utf8');
         } else if (typeof req.body === 'string') {
             body = req.body;
         } else if (typeof req.body === 'object') {
-            // Body was already parsed as JSON
             body = JSON.stringify(req.body);
         } else {
             throw new Error('Unexpected body type: ' + typeof req.body);
