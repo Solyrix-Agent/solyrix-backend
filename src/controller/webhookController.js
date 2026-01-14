@@ -33,13 +33,16 @@ export const handleWebhook = async (req, res) => {
             req.headers.authorization
         );
 
+        console.log('📨 Event type:', event.event);
+
         switch (event.event) {
             case 'room_finished':
-                console.log('Room ended:', event.room);
+                console.log('🍅Room ended:', event.room);
                 await onRoomEnded(event);
                 break;
 
             default:
+                console.log('ℹ️ Unhandled event type:', event.event);
                 break;
         }
 
