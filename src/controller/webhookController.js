@@ -42,9 +42,43 @@ export const handleWebhook = async (req, res) => {
     }
 };
 
+async function notifyFrontend(payload) {
+    try {
+        const frontendWebhookUrl = process.env.FRONTEND_WEBHOOK_URL;
+
+        if (!frontendWebhookUrl) {
+            return
+        }
+        const response = await fetch(frontendWebhookUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) {
+            console.error('Failed to notify frontend:', response.status);
+        } else {
+            console.log('Frontend notified successfully');
+        }
+    } catch (error) {
+        console.error('Error notifying frontend:', error.message);
+    }
+}
+
 async function onRoomEnded(event) {
     const room = event.room;
     const endTime = Date.now();
-    await updateCallLogDuration(room.name, endTime);
+    const callLog = await updateCallLogDuration(room.name, endTime);
     console.log(`Room ended: ${room.name}`);
+
+    await notifyFrontend({
+        event: 'room_finished',
+        room: {
+            name: room.name,
+            sid: room.sid
+        },
+        duration: callLog.duration
+    });
 }
