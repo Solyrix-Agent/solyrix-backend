@@ -1,3 +1,6 @@
+import dotenv from 'dotenv';
+dotenv.config();
+
 import express from "express";
 import cors from "cors";
 import routes from "./routes/route.js";
@@ -16,9 +19,11 @@ app.use("/", routes);
 
 async function startServer() {
     try {
-        const PORT = process.env.PORT || 3000;
-        app.listen(PORT, () => {
-            console.log(`Server running on port ${PORT}`);
+        const PORT = process.env.PORT || 8080;
+        const HOST = '0.0.0.0';
+        
+        app.listen(PORT, HOST, () => {
+            console.log(`Server running on http://${HOST}:${PORT}`);
         });
     } catch (error) {
         console.error('Error starting server:', error);

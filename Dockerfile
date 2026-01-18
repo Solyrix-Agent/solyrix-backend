@@ -20,9 +20,17 @@ WORKDIR /app
 # Copy package files
 COPY package*.json ./
 
+# Copy Prisma schema first
+COPY prisma ./prisma
+
 # Install only production dependencies
 RUN npm ci --omit=dev && \
     npm cache clean --force
+
+# Install prisma CLI temporarily and generate client
+RUN npm install prisma && \
+    npx prisma generate && \
+    npm uninstall prisma
 
 # Copy source code from builder
 COPY --from=builder /app/src ./src
