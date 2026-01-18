@@ -81,4 +81,4 @@ async function onRoomEnded(event) {
         },
         duration: callLog.duration
     });
-}
+} 
