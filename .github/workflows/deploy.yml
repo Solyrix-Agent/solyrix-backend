@@ -62,7 +62,7 @@ jobs:
             --concurrency 80 \
             --cpu-throttling \
             --timeout 60 \
-            --set-env-vars "NODE_ENV=production,LIVEKIT_URL=${{ secrets.LIVEKIT_URL }},LIVEKIT_API_KEY=${{ secrets.LIVEKIT_API_KEY }},LIVEKIT_API_SECRET=${{ secrets.LIVEKIT_API_SECRET }},SIP_TRUNK_ID=${{ secrets.SIP_TRUNK_ID }},TRANSCRIPT_URL=${{ secrets.TRANSCRIPT_URL }},REPORT_URL=${{ secrets.REPORT_URL }},ANALYTICS_URL=${{ secrets.ANALYTICS_URL }},RECORDING_URL=${{ secrets.RECORDING_URL }},DATABASE_URL=${{ secrets.DATABASE_URL }}"
+            --set-env-vars "NODE_ENV=production,LIVEKIT_URL=${{ secrets.LIVEKIT_URL }},LIVEKIT_API_KEY=${{ secrets.LIVEKIT_API_KEY }},LIVEKIT_API_SECRET=${{ secrets.LIVEKIT_API_SECRET }},SIP_TRUNK_ID=${{ secrets.SIP_TRUNK_ID }},TRANSCRIPT_URL=${{ secrets.TRANSCRIPT_URL }},REPORT_URL=${{ secrets.REPORT_URL }},ANALYTICS_URL=${{ secrets.ANALYTICS_URL }},RECORDING_URL=${{ secrets.RECORDING_URL }},DATABASE_URL=${{ secrets.DATABASE_URL }},FRONTEND_WEBHOOK_URL=${{ secrets.FRONTEND_WEBHOOK_URL }}"
       
       - name: Show service URL
         run: |
