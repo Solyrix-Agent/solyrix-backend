@@ -1,5 +1,6 @@
 import { WebhookReceiver } from 'livekit-server-sdk';
 import dotenv from 'dotenv';
+import { updateCallLogDuration } from './callController.js';
 dotenv.config();
 
 const apiKey = process.env.LIVEKIT_API_KEY;
@@ -43,5 +44,7 @@ export const handleWebhook = async (req, res) => {
 
 async function onRoomEnded(event) {
     const room = event.room;
-    console.log('Room ended:', room);
+    const endTime = Date.now();
+    await updateCallLogDuration(room.name, endTime);
+    console.log(`Room ended: ${room.name}`);
 }

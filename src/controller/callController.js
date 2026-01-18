@@ -13,6 +13,8 @@ const sipClient = new SipClient(livekitUrl, apiKey, apiSecret);
 const roomService = new RoomServiceClient(livekitUrl, apiKey, apiSecret);
 
 const trunkId = process.env.SIP_TRUNK_ID;
+import prisma from '../helper/prisma.js';
+import { callLogMetadataSchema } from "../helper/schema.js";
 
 const sipParticipantOptions = {
     participantIdentity: 'sip-participant',
@@ -64,16 +66,89 @@ async function createSipCall(phoneNumber, roomName) {
     }
 }
 
+export const getCallLogs = async (req, res) => {
+    try {
+        const callLogs = await prisma.callLogs.findMany({
+            orderBy: {
+                createdAt: 'desc',
+            },
+            select: {
+                id: true,
+                origin: true,
+                destination: true,
+                roomname: true,
+                duration: true,
+                metadata: true,
+                createdAt: true,
+            },
+        });
+        res.json(callLogs);
+    } catch (error) {
+        console.error('Error fetching call logs:', error);
+        res.status(500).json({ error: 'Failed to fetch call logs' });
+    }
+};
+
+export const createCallLog = async (destination, roomname, duration, metadata) => {
+    try {
+        const callLog = await prisma.callLogs.create({
+            data: {
+                origin: "",
+                destination: destination,
+                roomname: roomname,
+                duration: duration,
+                metadata: callLogMetadataSchema.parse(metadata),
+            },
+        });
+        return callLog
+    } catch (error) {
+        console.error('Error creating call log', error);
+        throw error;
+    }
+};
+
+export const updateCallLogDuration = async (roomname, endTime) => {
+    try {
+        const findCallLog = await prisma.callLogs.findUnique({
+            where: {
+                roomname: roomname
+            }
+        });
+
+        if (!findCallLog) {
+            throw new Error('Call log not found');
+        }
+        const startTime = findCallLog.createdAt.getTime();
+        const duration = (endTime - startTime) / 1000
+        const updatedCallLog = await prisma.callLogs.update({
+            where: {
+                roomname: roomname
+            },
+            data: {
+                duration: duration
+            }
+        });
+
+        return updatedCallLog;
+    } catch (error) {
+        console.error('Error updating call log duration', error);
+        throw error;
+    }
+}
 
 export const makeCall = async (req, res) => {
     try {
         const { number, info, roomname } = req.body;
         const result = await initiateCall(number, roomname, info);
-        const transcriptUrl = process.env.TRANSCRIPT_URL + roomname + '.json'
-        const reportUrl = process.env.REPORT_URL + roomname + '.json'
-        const analyticsUrl = process.env.ANALYTICS_URL + roomname + '.json'
-        const recordingUrl = process.env.RECORDING_URL + roomname + '.ogg'
-        res.json({ ...result, transcriptUrl, reportUrl, analyticsUrl, recordingUrl });
+        const metadata = {
+            roomname: result.roomName,
+            reportUrl: process.env.REPORT_URL + roomname + '.json',
+            analyticsUrl: process.env.ANALYTICS_URL + roomname + '.json',
+            recordingUrl: process.env.RECORDING_URL + roomname + '.ogg',
+            transcriptUrl: process.env.TRANSCRIPT_URL + roomname + '.json'
+        }
+        await createCallLog(number, roomname, 0, metadata)
+        res.json(result);
     } catch (error) {
         console.error('Error in makeCall:', error);
         res.status(500).json({
