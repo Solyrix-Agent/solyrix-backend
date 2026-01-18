@@ -21,6 +21,9 @@ COPY . .
 # Stage 2: Production stage
 FROM node:20-alpine
 
+# Install OpenSSL 1.1 compatibility for Prisma
+RUN apk add --no-cache openssl1.1-compat
+
 WORKDIR /app
 
 # Copy package files
