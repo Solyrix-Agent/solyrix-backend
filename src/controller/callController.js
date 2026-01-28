@@ -69,6 +69,9 @@ async function createSipCall(phoneNumber, roomName) {
 export const getCallLogs = async (req, res) => {
     try {
         const callLogs = await prisma.callLogs.findMany({
+            where: {
+                userId: req.user.id
+            },
             orderBy: {
                 createdAt: 'desc',
             },
@@ -76,6 +79,7 @@ export const getCallLogs = async (req, res) => {
                 id: true,
                 origin: true,
                 destination: true,
+                duration: true,
                 roomname: true,
                 duration: true,
                 metadata: true,
@@ -89,7 +93,7 @@ export const getCallLogs = async (req, res) => {
     }
 };
 
-export const createCallLog = async (destination, roomname, duration, metadata) => {
+export const createCallLog = async (destination, roomname, duration, metadata, userId) => {
     try {
         const callLog = await prisma.callLogs.create({
             data: {
@@ -98,6 +102,7 @@ export const createCallLog = async (destination, roomname, duration, metadata) =
                 roomname: roomname,
                 duration: duration,
                 metadata: callLogMetadataSchema.parse(metadata),
+                userId: userId,
             },
         });
         return callLog
@@ -137,20 +142,26 @@ export const updateCallLogDuration = async (roomname, endTime) => {
 }
 
 export const makeCall = async (req, res) => {
+    const { number, info, roomname } = req.body;
+    const metadata = {
+        roomname: roomname,
+        reportUrl: process.env.REPORT_URL + roomname + '.json',
+        analyticsUrl: process.env.ANALYTICS_URL + roomname + '.json',
+        recordingUrl: process.env.RECORDING_URL + roomname + '.ogg',
+        transcriptUrl: process.env.TRANSCRIPT_URL + roomname + '.json'
+    };
+
     try {
-        const { number, info, roomname } = req.body;
         const result = await initiateCall(number, roomname, info);
-        const metadata = {
-            roomname: result.roomName,
-            reportUrl: process.env.REPORT_URL + roomname + '.json',
-            analyticsUrl: process.env.ANALYTICS_URL + roomname + '.json',
-            recordingUrl: process.env.RECORDING_URL + roomname + '.ogg',
-            transcriptUrl: process.env.TRANSCRIPT_URL + roomname + '.json'
-        }
-        await createCallLog(number, roomname, 0, metadata)
+        await createCallLog(number, roomname, 0, metadata, req.user.id);
         res.json(result);
     } catch (error) {
         console.error('Error in makeCall:', error);
+        try {
+            await createCallLog(number, roomname, 0, metadata, req.user.id);
+        } catch (logError) {
+            console.error('Error creating call log after failure:', logError);
+        }
         res.status(500).json({
             error: 'Failed to initiate call',
             message: error.message
