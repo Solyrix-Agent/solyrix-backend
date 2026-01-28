@@ -1,0 +1,16 @@
+-- AlterTable
+ALTER TABLE "BatchCall" ADD COLUMN     "allowedEnd" TEXT NOT NULL DEFAULT '23:59',
+ADD COLUMN     "allowedStart" TEXT NOT NULL DEFAULT '00:00',
+ADD COLUMN     "allowedWeekdays" TEXT[] DEFAULT ARRAY['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']::TEXT[],
+ADD COLUMN     "completedAt" TIMESTAMP(3),
+ADD COLUMN     "cron" TEXT,
+ADD COLUMN     "nextRunAt" TIMESTAMP(3),
+ADD COLUMN     "scheduleAt" TIMESTAMP(3),
+ADD COLUMN     "scheduleType" TEXT,
+ADD COLUMN     "sendNow" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN     "startedAt" TIMESTAMP(3),
+ADD COLUMN     "timezone" TEXT DEFAULT 'UTC',
+ALTER COLUMN "status" SET DEFAULT 'pending',
+ALTER COLUMN "cost" SET DEFAULT 0,
+ALTER COLUMN "completionPercentage" SET DEFAULT 0,
+ALTER COLUMN "channelCount" SET DEFAULT 1;

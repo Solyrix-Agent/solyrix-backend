@@ -5,6 +5,7 @@ import { getCallLogs } from '../controller/callController.js';
 import { createUser, getUser, login } from '../controller/userController.js';
 import { uploadDocument, deleteDocument, listDocuments, queryDocuments, getDocumentContent } from '../controller/documentController.js';
 import { authMiddleware } from '../middleware/middleware.js';
+import { createBatch, listBatches, getBatch, updateBatch, deleteBatch, startBatch, stopBatch, getBatchStatus } from '../controller/batchController.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -35,6 +36,16 @@ router.delete('/documents/:id', authMiddleware, deleteDocument);
 router.get('/documents', authMiddleware, listDocuments);
 router.get('/documents/:id/content', authMiddleware, getDocumentContent);
 router.post('/documents/query', authMiddleware, queryDocuments);
+
+// Batch calls endpoints
+router.post('/batch-calls', authMiddleware, createBatch);
+router.get('/batch-calls', authMiddleware, listBatches);
+router.get('/batch-calls/:id', authMiddleware, getBatch);
+router.patch('/batch-calls/:id', authMiddleware, updateBatch);
+router.delete('/batch-calls/:id', authMiddleware, deleteBatch);
+router.post('/batch-calls/:id/start', authMiddleware, startBatch);
+router.post('/batch-calls/:id/stop', authMiddleware, stopBatch);
+router.get('/batch-calls/:id/status', authMiddleware, getBatchStatus);
 
 
 export default router;

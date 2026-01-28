@@ -79,8 +79,9 @@ export const getCallLogs = async (req, res) => {
                 id: true,
                 origin: true,
                 destination: true,
-                duration: true,
                 roomname: true,
+                sipStatus: true,
+                sipStatusCode: true,
                 duration: true,
                 metadata: true,
                 createdAt: true,
@@ -93,19 +94,21 @@ export const getCallLogs = async (req, res) => {
     }
 };
 
-export const createCallLog = async (destination, roomname, duration, metadata, userId) => {
+export const createCallLog = async (destination, roomname, duration, metadata, userId, sipStatus = 'unknown', sipStatusCode = '') => {
     try {
         const callLog = await prisma.callLogs.create({
             data: {
                 origin: "",
                 destination: destination,
                 roomname: roomname,
+                sipStatus: sipStatus,
+                sipStatusCode: sipStatusCode,
                 duration: duration,
                 metadata: callLogMetadataSchema.parse(metadata),
                 userId: userId,
             },
         });
-        return callLog
+        return callLog;
     } catch (error) {
         console.error('Error creating call log', error);
         throw error;
@@ -141,6 +144,45 @@ export const updateCallLogDuration = async (roomname, endTime) => {
     }
 }
 
+function extractSipStatusFromError(error) {
+    // Prefer structured metadata when available (e.g., Twirp error metadata)
+    const meta = error?.metadata || error?.response?.metadata || {};
+    const metaCode = meta?.sip_status_code || meta?.sip_status_code || meta?.sip_status || null;
+    if (metaCode) {
+        // metaCode may be numeric string or status token
+        const rawCode = String(meta?.sip_status_code || metaCode);
+        const code = /^\d+$/.test(rawCode) ? Number(rawCode) : 0;
+        const token = meta?.sip_status || (meta?.sip_status_code ? String(meta?.sip_status_code) : null) || '';
+        const status = token ? `${code ? code : ''}${code && token ? ` (${token})` : token}`.trim() : 'failed';
+        return { code: code || 0, status, token };
+    }
+
+    // Fallback: parse the message text
+    const msg = error?.message || (error?.response?.data && (typeof error.response.data === 'string' ? error.response.data : error.response.data.message)) || '';
+    const regex = /sip status:\s*(\d+)(?:\s*\(([^)]+)\))?/i;
+    const m = regex.exec(msg);
+    if (m) {
+        const code = Number(m[1]);
+        const token = m[2] || '';
+        const status = token ? `${m[1]} (${token})` : m[1];
+        return { code, status, token };
+    }
+
+    const codeMatch = msg.match(/\b(\d{3})\b/);
+    if (codeMatch) return { code: Number(codeMatch[1]), status: codeMatch[1], token: '' };
+
+    return { code: 0, status: 'failed', token: '' };
+}
+
+function parseSipStatusFromResult(result) {
+    const participant = result?.participant || {};
+    // Try common fields returned by SDK
+    const codeField = participant?.sipStatusCode || participant?.sip_status_code || participant?.sip_status || null;
+    const code = codeField && /^\d+$/.test(String(codeField)) ? Number(codeField) : 0;
+    const status = participant?.sipStatus || participant?.status || (participant?.sipCallId ? 'created' : 'initiated');
+    return { code, status };
+} 
+
 export const makeCall = async (req, res) => {
     const { number, info, roomname } = req.body;
     const metadata = {
@@ -153,18 +195,23 @@ export const makeCall = async (req, res) => {
 
     try {
         const result = await initiateCall(number, roomname, info);
-        await createCallLog(number, roomname, 0, metadata, req.user.id);
+        // Parse status and code from successful response
+        const { code: successCode, status: successStatus } = parseSipStatusFromResult(result);
+        await createCallLog(number, roomname, 0, metadata, req.user.id, successStatus, successCode);
         res.json(result);
     } catch (error) {
         console.error('Error in makeCall:', error);
+        const { code: failureCode, status: failureStatus } = extractSipStatusFromError(error);
         try {
-            await createCallLog(number, roomname, 0, metadata, req.user.id);
+            await createCallLog(number, roomname, 0, metadata, req.user.id, failureStatus, failureCode);
         } catch (logError) {
             console.error('Error creating call log after failure:', logError);
         }
         res.status(500).json({
             error: 'Failed to initiate call',
-            message: error.message
+            message: error.message,
+            sipStatus: failureStatus,
+            sipStatusCode: failureCode
         });
     }
 };

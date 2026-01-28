@@ -9,15 +9,17 @@ datasource db {
 }
 
 model CallLogs {
-  id          String   @id @default(cuid())
-  origin      String
-  roomname    String   @unique
-  destination String
-  duration    Float
-  metadata    Json
-  userId      String
-  user        User     @relation(fields: [userId], references: [id])
-  createdAt   DateTime @default(now())
+  id            String   @id @default(cuid())
+  origin        String
+  roomname      String   @unique
+  sipStatusCode Int
+  sipStatus     String
+  destination   String
+  duration      Float
+  metadata      Json
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  createdAt     DateTime @default(now())
 }
 
 model User {
@@ -41,4 +43,29 @@ model Document {
   userId       String
   user         User     @relation(fields: [userId], references: [id])
   uploadedAt   DateTime @default(now())
+}
+
+model BatchCall {
+  id                   String   @id @default(cuid())
+  batchName            String
+  callCount            Int
+  fromNumber           String
+  toNumbers            String[]
+  status               String   @default("pending")
+  cost                 Float    @default(0)
+  channelCount         Int      @default(1)
+  completionPercentage Float    @default(0)
+  initiatedBy          String
+  sendNow              Boolean  @default(false)
+  scheduleType         String?
+  scheduleAt           DateTime?
+  cron                 String?
+  timezone             String?  @default("UTC")
+  allowedStart         String   @default("00:00")
+  allowedEnd           String   @default("23:59")
+  allowedWeekdays      String[] @default(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
+  nextRunAt            DateTime?
+  startedAt            DateTime?
+  completedAt          DateTime?
+  createdAt            DateTime @default(now())
 }
