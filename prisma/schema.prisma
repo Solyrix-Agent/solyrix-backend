@@ -46,26 +46,41 @@ model Document {
 }
 
 model BatchCall {
-  id                   String   @id @default(cuid())
+  id                   String    @id @default(cuid())
   batchName            String
   callCount            Int
   fromNumber           String
   toNumbers            String[]
-  status               String   @default("pending")
-  cost                 Float    @default(0)
-  channelCount         Int      @default(1)
-  completionPercentage Float    @default(0)
+  status               String    @default("pending")
+  cost                 Float     @default(0)
+  channelCount         Int       @default(1)
+  completionPercentage Float     @default(0)
   initiatedBy          String
-  sendNow              Boolean  @default(false)
+  sendNow              Boolean   @default(false)
   scheduleType         String?
   scheduleAt           DateTime?
   cron                 String?
-  timezone             String?  @default("UTC")
-  allowedStart         String   @default("00:00")
-  allowedEnd           String   @default("23:59")
-  allowedWeekdays      String[] @default(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
+  timezone             String?   @default("UTC")
+  allowedStart         String    @default("00:00")
+  allowedEnd           String    @default("23:59")
+  allowedWeekdays      String[]  @default(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
   nextRunAt            DateTime?
   startedAt            DateTime?
   completedAt          DateTime?
-  createdAt            DateTime @default(now())
+  createdAt            DateTime  @default(now())
+}
+
+model Agents {
+  id        String   @id @default(cuid())
+  name      String
+  metadata  Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+}
+
+model Config {
+  id        String   @id @default(cuid())
+  metadata  Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
 }

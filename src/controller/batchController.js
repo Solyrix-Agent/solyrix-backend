@@ -1,6 +1,8 @@
 import prisma from '../helper/prisma.js';
+import client from '../helper/redis.js';
+const BATCH_QUEUE = 'batch_queue';
 
-// Create a new batch
+
 export const createBatch = async (req, res) => {
     try {
         const {
@@ -14,7 +16,7 @@ export const createBatch = async (req, res) => {
             timezone = 'UTC',
             allowedStart = '00:00',
             allowedEnd = '23:59',
-            allowedWeekdays = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+            allowedWeekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
             channelCount = 1,
             cost = 0,
         } = req.body;
@@ -104,16 +106,22 @@ export const deleteBatch = async (req, res) => {
     }
 };
 
-// Start processing (stub)
 export const startBatch = async (req, res) => {
     try {
         const { id } = req.params;
         const existing = await prisma.batchCall.findUnique({ where: { id } });
         if (!existing || existing.initiatedBy !== req.user.id) return res.status(404).json({ error: 'Batch not found' });
         if (existing.status === 'processing') return res.status(400).json({ error: 'Batch already processing' });
+
         const updated = await prisma.batchCall.update({ where: { id }, data: { status: 'processing', startedAt: new Date() } });
 
-        // For now, we only mark as processing and return. A worker/queue should handle actual call execution.
+        if (client.isOpen) {
+            await client.lPush(BATCH_QUEUE, id);
+            console.log(`Pushed batch ${id} to queue`);
+        } else {
+            console.error('Redis client not connected, cannot start batch processing');
+        }
+
         res.json(updated);
     } catch (error) {
         console.error('Error starting batch:', error);

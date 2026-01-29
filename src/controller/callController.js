@@ -144,7 +144,7 @@ export const updateCallLogDuration = async (roomname, endTime) => {
     }
 }
 
-function extractSipStatusFromError(error) {
+export function extractSipStatusFromError(error) {
     // Prefer structured metadata when available (e.g., Twirp error metadata)
     const meta = error?.metadata || error?.response?.metadata || {};
     const metaCode = meta?.sip_status_code || meta?.sip_status_code || meta?.sip_status || null;
@@ -174,17 +174,15 @@ function extractSipStatusFromError(error) {
     return { code: 0, status: 'failed', token: '' };
 }
 
-function parseSipStatusFromResult(result) {
+export function parseSipStatusFromResult(result) {
     const participant = result?.participant || {};
-    // Try common fields returned by SDK
     const codeField = participant?.sipStatusCode || participant?.sip_status_code || participant?.sip_status || null;
     const code = codeField && /^\d+$/.test(String(codeField)) ? Number(codeField) : 0;
     const status = participant?.sipStatus || participant?.status || (participant?.sipCallId ? 'created' : 'initiated');
     return { code, status };
-} 
+}
 
-export const makeCall = async (req, res) => {
-    const { number, info, roomname } = req.body;
+export const makeCallHelper = async (number, roomname, info, userId) => {
     const metadata = {
         roomname: roomname,
         reportUrl: process.env.REPORT_URL + roomname + '.json',
@@ -195,18 +193,28 @@ export const makeCall = async (req, res) => {
 
     try {
         const result = await initiateCall(number, roomname, info);
-        // Parse status and code from successful response
         const { code: successCode, status: successStatus } = parseSipStatusFromResult(result);
-        await createCallLog(number, roomname, 0, metadata, req.user.id, successStatus, successCode);
-        res.json(result);
+        await createCallLog(number, roomname, 0, metadata, userId, successStatus, successCode);
+        return result;
     } catch (error) {
-        console.error('Error in makeCall:', error);
+        console.error('Error in makeCallHelper:', error);
         const { code: failureCode, status: failureStatus } = extractSipStatusFromError(error);
         try {
-            await createCallLog(number, roomname, 0, metadata, req.user.id, failureStatus, failureCode);
+            await createCallLog(number, roomname, 0, metadata, userId, failureStatus, failureCode);
         } catch (logError) {
             console.error('Error creating call log after failure:', logError);
         }
+        throw error;
+    }
+};
+
+export const makeCall = async (req, res) => {
+    const { number, info, roomname } = req.body;
+    try {
+        const result = await makeCallHelper(number, roomname, info, req.user.id);
+        res.json(result);
+    } catch (error) {
+        const { code: failureCode, status: failureStatus } = extractSipStatusFromError(error);
         res.status(500).json({
             error: 'Failed to initiate call',
             message: error.message,

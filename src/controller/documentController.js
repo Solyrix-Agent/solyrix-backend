@@ -2,9 +2,6 @@ import prisma from '../helper/prisma.js';
 import crypto from 'crypto';
 import { uploadToRAG, deleteFromRAG, queryRAG, listRAGDocuments, getDocumentContent as getRAGContent } from '../services/ragService.js';
 
-/**
- * Upload a document
- */
 export const uploadDocument = async (req, res) => {
     try {
         if (!req.file) {
@@ -13,7 +10,6 @@ export const uploadDocument = async (req, res) => {
 
         const { originalname, mimetype, size, buffer } = req.file;
 
-        // Validate file type
         const allowedTypes = ['application/pdf', 'text/plain'];
         if (!allowedTypes.includes(mimetype)) {
             return res.status(400).json({
@@ -21,17 +17,15 @@ export const uploadDocument = async (req, res) => {
             });
         }
 
-        // Generate unique document ID
+
         const documentId = crypto.randomBytes(16).toString('hex');
 
-        // Determine file type
         const fileType = mimetype === 'application/pdf' ? 'pdf' : 'txt';
         const filename = `${documentId}.${fileType}`;
 
-        // Upload to RAG service
+
         await uploadToRAG(buffer, filename, documentId, req.user.id);
 
-        // Create database record
         const document = await prisma.document.create({
             data: {
                 documentId,
@@ -63,14 +57,9 @@ export const uploadDocument = async (req, res) => {
     }
 };
 
-/**
- * Delete a document
- */
 export const deleteDocument = async (req, res) => {
     try {
         const { id } = req.params;
-
-        // Find document
         const document = await prisma.document.findUnique({
             where: { id },
         });
@@ -78,16 +67,11 @@ export const deleteDocument = async (req, res) => {
         if (!document) {
             return res.status(404).json({ error: 'Document not found' });
         }
-
-        // Check ownership
         if (document.userId !== req.user.id) {
             return res.status(403).json({ error: 'Forbidden: You do not own this document' });
         }
-
-        // Delete from RAG service
         await deleteFromRAG(document.documentId);
 
-        // Delete from database
         await prisma.document.delete({
             where: { id },
         });
@@ -105,9 +89,6 @@ export const deleteDocument = async (req, res) => {
     }
 };
 
-/**
- * List user's documents
- */
 export const listDocuments = async (req, res) => {
     try {
         const documents = await prisma.document.findMany({
@@ -141,9 +122,6 @@ export const listDocuments = async (req, res) => {
     }
 };
 
-/**
- * Query documents
- */
 export const queryDocuments = async (req, res) => {
     try {
         const { query, documentIds, topK = 3 } = req.body;
@@ -152,7 +130,6 @@ export const queryDocuments = async (req, res) => {
             return res.status(400).json({ error: 'Query is required' });
         }
 
-        // If documentIds provided, verify ownership
         if (documentIds && documentIds.length > 0) {
             const documents = await prisma.document.findMany({
                 where: {
@@ -168,7 +145,6 @@ export const queryDocuments = async (req, res) => {
             }
         }
 
-        // Query RAG service
         const result = await queryRAG(query, documentIds, req.user.id, topK);
 
         res.json({
@@ -183,14 +159,11 @@ export const queryDocuments = async (req, res) => {
         });
     }
 };
-/**
- * Get document content
- */
+
 export const getDocumentContent = async (req, res) => {
     try {
         const { id } = req.params;
 
-        // Find document
         const document = await prisma.document.findUnique({
             where: { id },
         });
@@ -199,12 +172,10 @@ export const getDocumentContent = async (req, res) => {
             return res.status(404).json({ error: 'Document not found' });
         }
 
-        // Check ownership
         if (document.userId !== req.user.id) {
             return res.status(403).json({ error: 'Forbidden: You do not own this document' });
         }
 
-        // Fetch content from RAG service
         const result = await getRAGContent(document.documentId);
 
         res.json({

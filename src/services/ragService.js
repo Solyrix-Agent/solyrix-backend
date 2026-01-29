@@ -1,10 +1,7 @@
 import axios from 'axios';
 
-const RAG_SERVICE_URL = process.env.RAG_SERVICE_URL || 'http://localhost:8000';
+const RAG_SERVICE_URL = process.env.RAG_SERVICE_URL;
 
-/**
- * Upload a file to the RAG service with metadata
- */
 export async function uploadToRAG(fileBuffer, filename, documentId, userId) {
     try {
         const FormData = (await import('form-data')).default;
@@ -26,9 +23,6 @@ export async function uploadToRAG(fileBuffer, filename, documentId, userId) {
     }
 }
 
-/**
- * Delete a document from the RAG service
- */
 export async function deleteFromRAG(documentId) {
     try {
         const response = await axios.delete(`${RAG_SERVICE_URL}/documents/${documentId}`, {
@@ -42,9 +36,6 @@ export async function deleteFromRAG(documentId) {
     }
 }
 
-/**
- * Query the RAG service with optional document filtering
- */
 export async function queryRAG(query, documentIds = null, userId = null, topK = 3) {
     try {
         const response = await axios.post(`${RAG_SERVICE_URL}/query`, {
@@ -63,9 +54,6 @@ export async function queryRAG(query, documentIds = null, userId = null, topK = 
     }
 }
 
-/**
- * List documents in the RAG service
- */
 export async function listRAGDocuments(userId = null) {
     try {
         const params = userId ? { user_id: userId } : {};
@@ -81,9 +69,6 @@ export async function listRAGDocuments(userId = null) {
     }
 }
 
-/**
- * Check RAG service health
- */
 export async function checkRAGHealth() {
     try {
         const response = await axios.get(`${RAG_SERVICE_URL}/health`, {
@@ -97,9 +82,6 @@ export async function checkRAGHealth() {
     }
 }
 
-/**
- * Get document content from RAG service
- */
 export async function getDocumentContent(documentId) {
     try {
         const response = await axios.get(`${RAG_SERVICE_URL}/documents/${documentId}/content`, {

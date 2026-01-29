@@ -6,6 +6,8 @@ import { createUser, getUser, login } from '../controller/userController.js';
 import { uploadDocument, deleteDocument, listDocuments, queryDocuments, getDocumentContent } from '../controller/documentController.js';
 import { authMiddleware } from '../middleware/middleware.js';
 import { createBatch, listBatches, getBatch, updateBatch, deleteBatch, startBatch, stopBatch, getBatchStatus } from '../controller/batchController.js';
+import { createAgent, listAgents, getAgent, updateAgent, deleteAgent } from '../controller/agentController.js';
+import { getConfig, updateConfig } from '../controller/configController.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -46,6 +48,17 @@ router.delete('/batch-calls/:id', authMiddleware, deleteBatch);
 router.post('/batch-calls/:id/start', authMiddleware, startBatch);
 router.post('/batch-calls/:id/stop', authMiddleware, stopBatch);
 router.get('/batch-calls/:id/status', authMiddleware, getBatchStatus);
+
+// Agent endpoints
+router.post('/agents', authMiddleware, createAgent);
+router.get('/agents', authMiddleware, listAgents);
+router.get('/agents/:id', authMiddleware, getAgent);
+router.patch('/agents/:id', authMiddleware, updateAgent);
+router.delete('/agents/:id', authMiddleware, deleteAgent);
+
+// Config endpoints
+router.get('/agent/config', getConfig);
+router.post('/agent/config', updateConfig);
 
 
 export default router;
