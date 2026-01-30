@@ -21,6 +21,9 @@ export const agentMetadataSchema = zod.object({
     voice: zod.object({
         id: zod.string().optional(),
     }).optional(),
+    emotions: zod.array(zod.string()).optional(),
+    tone: zod.array(zod.string()).optional(),
+    effects: zod.array(zod.string()).optional(),
     language: zod.object({
         id: zod.string().optional(),
     }).optional(),
