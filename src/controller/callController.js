@@ -1,7 +1,7 @@
 import {
     SipClient,
     RoomServiceClient,
-    AgentDispatchServiceClient,  // Add this for agent dispatch
+    AgentDispatchClient,  // Correct class name for agent dispatch
 } from 'livekit-server-sdk';
 import dotenv from 'dotenv';
 dotenv.config();
@@ -12,7 +12,7 @@ const apiSecret = process.env.LIVEKIT_API_SECRET;
 
 const sipClient = new SipClient(livekitUrl, apiKey, apiSecret);
 const roomService = new RoomServiceClient(livekitUrl, apiKey, apiSecret);
-const agentDispatchService = new AgentDispatchServiceClient(livekitUrl, apiKey, apiSecret);  // Initialize dispatch service
+const agentDispatch = new AgentDispatchClient(livekitUrl, apiKey, apiSecret);  // Initialize dispatch client
 
 const trunkId = process.env.SIP_TRUNK_ID;
 import prisma from '../helper/prisma.js';
@@ -46,7 +46,7 @@ export async function initiateCall(number, roomname, info, agentId = null) {
 
         // Create agent dispatch with agentId in job metadata
         if (agentId) {
-            const dispatch = await agentDispatchService.createDispatch({
+            const dispatch = await agentDispatch.createDispatch({
                 room: roomname,
                 agentName: '',  // Empty string means any available agent
                 metadata: JSON.stringify({ agentId })  // Pass agentId in job metadata
