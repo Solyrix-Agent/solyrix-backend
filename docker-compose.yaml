@@ -1,0 +1,85 @@
+version: "3.9"
+
+services:
+
+  solyrix-backend:
+    image: us-docker.pkg.dev/aqueous-flames-474815-n8/gcr.io/solyrix-backend:latest
+    container_name: solyrix-backend
+    network_mode: "host"
+    restart: unless-stopped
+    depends_on:
+      - solyrix-rag
+
+    environment:
+      LIVEKIT_API_KEY: APIEFk6UjttHKDN
+      LIVEKIT_API_SECRET: IJGGWumkFxDlvNykQhOABJm5tmoMr32WbCQDv6ZOexb
+      LIVEKIT_URL: wss://livekit.solyrix.in
+      SIP_TRUNK_ID: ST_LXpEG4d4o2JD
+
+      TRANSCRIPT_URL: https://storage.googleapis.com/session-recording-livekit-solyrix/livekit/transcript/
+      REPORT_URL: https://storage.googleapis.com/session-recording-livekit-solyrix/livekit/report/
+      ANALYTICS_URL: https://storage.googleapis.com/session-recording-livekit-solyrix/livekit/analytics/
+      RECORDING_URL: https://storage.googleapis.com/session-recording-livekit-solyrix/livekit/
+
+      FRONTEND_WEBHOOK_URL: https://demo.solyrix.in
+      RAG_SERVICE_URL: http://localhost:8000
+
+      DATABASE_URL: postgresql://neondb_owner:npg_srbiTY9Hntd2@ep-blue-snow-a1d6zkjd-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+
+      REDIS_PASSWORD: OHohJlB7aBBCl0Ag8J00QJZi1gvt9pf4
+      REDIS_HOST: redis-14902.c330.asia-south1-1.gce.cloud.redislabs.com
+      REDIS_PORT: "14902"
+
+
+  solyrix-rag:
+    image: us-docker.pkg.dev/aqueous-flames-474815-n8/gcr.io/solyrix-rag:latest
+    container_name: solyrix-rag
+    network_mode: "host"
+    restart: unless-stopped
+
+    volumes:
+      - /home/mrinmoyhalder118/.gcp/key.json:/gcp/key.json:ro
+
+    environment:
+      GCP_PROJECT_ID: aqueous-flames-474815-n8
+      GCP_BUCKET_NAME: session-recording-livekit-solyrix
+      GOOGLE_APPLICATION_CREDENTIALS: /gcp/key.json
+
+
+  solyrix-agent:
+    image: us-docker.pkg.dev/aqueous-flames-474815-n8/gcr.io/solyrix-agent:latest
+    container_name: solyrix-agent
+    network_mode: "host"
+    restart: unless-stopped
+    depends_on:
+      - solyrix-backend
+
+    volumes:
+      - /home/mrinmoyhalder118/.gcp/key.json:/gcp/key.json:ro
+
+    environment:
+      LIVEKIT_API_KEY: APIEFk6UjttHKDN
+      LIVEKIT_API_SECRET: IJGGWumkFxDlvNykQhOABJm5tmoMr32WbCQDv6ZOexb
+      LIVEKIT_URL: wss://livekit.solyrix.in
+
+      GOOGLE_API_KEY: AIzaSyCr9I5qaSzAArzPDO0VWAuEOtQ8iVN8Ux0
+      DEEPGRAM_API_KEY: 82d160b5860d18988376b8361a38f50d8b778ee1
+      INWORLD_API_KEY: WmJaTjZYMWNiTlB6endGanJtRkZ0djY4UUdxYXdxaTc6SkloR0ZZRnhEaXdJYmRrQ3FhS3lpYXFJVkczVUNFeWVGakswWnVWd2F2d0N0MWxBS3pSZ3hMbWI5V3lIT2NLSA==
+
+      GCP_PROJECT_ID: aqueous-flames-474815-n8
+      GCP_LOCATION: asia-south1
+      VERTEX_CORPUS_ID: "2305843009213693952"
+      GOOGLE_CLOUD_API_KEY: AQ.Ab8RN6L7zyw8t9SoIAH56koQkmLCCFTFF07XJOn3eLfIy7aP9w
+      GOOGLE_APPLICATION_CREDENTIALS: /gcp/key.json
+
+      SMTP_HOST: smtp.gmail.com
+      SMTP_PORT: "587"
+      SMTP_USER: info@solyrix.in
+      SMTP_PASS: "vnmb zcof zzwu wreu"
+
+      LANGFUSE_SECRET_KEY: sk-lf-68b1cbaf-f41d-4eb9-b52f-fac287fd97f3
+      LANGFUSE_PUBLIC_KEY: pk-lf-80587c37-a84e-48c1-b10b-45605334fcca
+      LANGFUSE_BASE_URL: https://us.cloud.langfuse.com
+
+      GCP_BUCKET_NAME: session-recording-livekit-solyrix
+      BACKEND_API_URL: http://localhost:8080

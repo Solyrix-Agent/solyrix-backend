@@ -22,13 +22,18 @@ const sipParticipantOptions = {
     waitUntilAnswered: true
 };
 
-export async function initiateCall(number, roomname, info) {
+export async function initiateCall(number, roomname, info, agentId = null) {
     try {
         if (!number || !roomname) {
             throw new Error('Phone number and room name are required');
         }
 
-        const roomMetadata = JSON.stringify({ info });
+        // Include agentId in room metadata if provided
+        const roomMetadata = JSON.stringify({
+            info,
+            agentId: agentId || undefined  // Include agentId if provided
+        });
+
         const room = await roomService.createRoom({
             name: roomname,
             emptyTimeout: 600,
@@ -182,7 +187,12 @@ export function parseSipStatusFromResult(result) {
     return { code, status };
 }
 
-export const makeCallHelper = async (number, roomname, info, userId) => {
+export const makeCallHelper = async (number, roomname, info, userId, agentId) => {
+    // agentId is now required
+    if (!agentId) {
+        throw new Error('agentId is required to make a call');
+    }
+
     const metadata = {
         roomname: roomname,
         reportUrl: process.env.REPORT_URL + roomname + '.json',
@@ -191,8 +201,19 @@ export const makeCallHelper = async (number, roomname, info, userId) => {
         transcriptUrl: process.env.TRANSCRIPT_URL + roomname + '.json'
     };
 
+    // Validate agent exists
     try {
-        const result = await initiateCall(number, roomname, info);
+        const agent = await prisma.agents.findUnique({ where: { id: agentId } });
+        if (!agent) {
+            throw new Error(`Agent with ID ${agentId} not found`);
+        }
+    } catch (error) {
+        console.error('Agent validation error:', error);
+        throw new Error(`Invalid agent: ${error.message}`);
+    }
+
+    try {
+        const result = await initiateCall(number, roomname, info, agentId);
         const { code: successCode, status: successStatus } = parseSipStatusFromResult(result);
         await createCallLog(number, roomname, 0, metadata, userId, successStatus, successCode);
         return result;
@@ -209,9 +230,18 @@ export const makeCallHelper = async (number, roomname, info, userId) => {
 };
 
 export const makeCall = async (req, res) => {
-    const { number, info, roomname } = req.body;
+    const { number, info, roomname, agentId } = req.body;
+
+    // Require agentId
+    if (!agentId) {
+        return res.status(400).json({
+            error: 'agentId is required',
+            message: 'You must specify an agentId to make a call'
+        });
+    }
+
     try {
-        const result = await makeCallHelper(number, roomname, info, req.user.id);
+        const result = await makeCallHelper(number, roomname, info, req.user.id, agentId);
         res.json(result);
     } catch (error) {
         const { code: failureCode, status: failureStatus } = extractSipStatusFromError(error);

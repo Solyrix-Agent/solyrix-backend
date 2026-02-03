@@ -6,7 +6,7 @@ import { createUser, getUser, login } from '../controller/userController.js';
 import { uploadDocument, deleteDocument, listDocuments, queryDocuments, getDocumentContent } from '../controller/documentController.js';
 import { authMiddleware } from '../middleware/middleware.js';
 import { createBatch, listBatches, getBatch, updateBatch, deleteBatch, startBatch, stopBatch, getBatchStatus } from '../controller/batchController.js';
-import { createAgent, listAgents, getAgent, updateAgent, deleteAgent } from '../controller/agentController.js';
+import { createAgent, listAgents, getAgent, updateAgent, deleteAgent, getAgentConfig } from '../controller/agentController.js';
 import { getConfig, updateConfig } from '../controller/configController.js';
 
 const upload = multer({
@@ -53,6 +53,7 @@ router.get('/batch-calls/:id/status', authMiddleware, getBatchStatus);
 router.post('/agents', authMiddleware, createAgent);
 router.get('/agents', authMiddleware, listAgents);
 router.get('/agents/:id', authMiddleware, getAgent);
+router.get('/agents/:id/config', getAgentConfig); // Public endpoint for worker
 router.patch('/agents/:id', authMiddleware, updateAgent);
 router.delete('/agents/:id', authMiddleware, deleteAgent);
 
