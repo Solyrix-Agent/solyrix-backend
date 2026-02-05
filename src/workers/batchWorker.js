@@ -17,7 +17,7 @@ async function processBatch(batchId) {
             return;
         }
 
-        const { toNumbers, fromNumber, batchName, channelCount, agentId } = batch;
+        const { toNumbers, fromNumber, batchName, channelCount, agentId, trunkId } = batch;
 
         // Validate agentId is provided
         if (!agentId) {
@@ -42,7 +42,7 @@ async function processBatch(batchId) {
             const roomname = `${batchName}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
             try {
-                await makeCallHelper(number, roomname, { batchId }, batch.initiatedBy, agentId);
+                await makeCallHelper(number, roomname, { batchId }, batch.initiatedBy, agentId, trunkId);
                 successCount++;
             } catch (error) {
                 console.error(`Failed to initiate call to ${number} for batch ${batchId}:`, error);

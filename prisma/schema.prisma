@@ -16,6 +16,9 @@ model CallLogs {
   sipStatus     String
   destination   String
   duration      Float
+  transcript    Json
+  report        Json
+  analytics     Json
   metadata      Json
   userId        String
   user          User     @relation(fields: [userId], references: [id])
@@ -23,14 +26,30 @@ model CallLogs {
 }
 
 model User {
-  id        String     @id @default(cuid())
+  id         String      @id @default(cuid())
+  name       String
+  email      String      @unique
+  password   String
+  token      String      @unique
+  callLogs   CallLogs[]
+  documents  Document[]
+  batchCalls BatchCall[]
+  agents     Agents[]
+  sipTrunks  SipTrunk[]
+  createdAt  DateTime    @default(now())
+}
+
+model SipTrunk {
+  id        String   @id @default(cuid())
+  trunkId   String   @unique
+  type      String // "inbound" or "outbound"
   name      String
-  email     String     @unique
-  password  String
-  token     String     @unique
-  callLogs  CallLogs[]
-  documents Document[]
-  createdAt DateTime   @default(now())
+  numbers   String[]
+  metadata  Json?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
 }
 
 model Document {
@@ -67,6 +86,10 @@ model BatchCall {
   nextRunAt            DateTime?
   startedAt            DateTime?
   completedAt          DateTime?
+  agentId              String?
+  trunkId              String?
+  userId               String
+  user                 User      @relation(fields: [userId], references: [id])
   createdAt            DateTime  @default(now())
 }
 
@@ -74,6 +97,8 @@ model Agents {
   id        String   @id @default(cuid())
   name      String
   metadata  Json
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
 }

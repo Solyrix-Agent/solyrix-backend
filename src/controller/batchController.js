@@ -19,10 +19,16 @@ export const createBatch = async (req, res) => {
             allowedWeekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
             channelCount = 1,
             cost = 0,
+            agentId,
+            trunkId,
         } = req.body;
 
         if (!batchName || !fromNumber || !Array.isArray(toNumbers) || toNumbers.length === 0) {
             return res.status(400).json({ error: 'batchName, fromNumber and toNumbers[] are required' });
+        }
+
+        if (!agentId) {
+            return res.status(400).json({ error: 'agentId is required' });
         }
 
         const batch = await prisma.batchCall.create({
@@ -44,6 +50,8 @@ export const createBatch = async (req, res) => {
                 allowedStart,
                 allowedEnd,
                 allowedWeekdays,
+                agentId,
+                trunkId,
             },
         });
 

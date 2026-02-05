@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { makeCall } from '../controller/callController.js';
-import { getCallLogs } from '../controller/callController.js';
+import { makeCall, getCallLogs, updateCallLogData } from '../controller/callController.js';
 import { createUser, getUser, login } from '../controller/userController.js';
 import { uploadDocument, deleteDocument, listDocuments, queryDocuments, getDocumentContent } from '../controller/documentController.js';
 import { authMiddleware } from '../middleware/middleware.js';
 import { createBatch, listBatches, getBatch, updateBatch, deleteBatch, startBatch, stopBatch, getBatchStatus } from '../controller/batchController.js';
 import { createAgent, listAgents, getAgent, updateAgent, deleteAgent, getAgentConfig } from '../controller/agentController.js';
 import { getConfig, updateConfig } from '../controller/configController.js';
+import { createInboundTrunk, createOutboundTrunk, listInboundTrunks, listOutboundTrunks, updateInboundTrunk, updateOutboundTrunk, deleteTrunk } from '../controller/sipController.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -31,6 +31,7 @@ router.post('/createUser', createUser);
 router.post('/login', login);
 router.post('/call', authMiddleware, makeCall);
 router.get('/getCallLogs', authMiddleware, getCallLogs);
+router.post('/call-logs/update', updateCallLogData);  // Public endpoint for agent
 router.get('/getUser', authMiddleware, getUser);
 
 router.post('/documents/upload', authMiddleware, upload.single('file'), uploadDocument);
@@ -61,5 +62,11 @@ router.delete('/agents/:id', authMiddleware, deleteAgent);
 router.get('/agent/config', getConfig);
 router.post('/agent/config', updateConfig);
 
-
+router.post('/sip/inbound', authMiddleware, createInboundTrunk);
+router.post('/sip/outbound', authMiddleware, createOutboundTrunk);
+router.get('/sip/inbound', authMiddleware, listInboundTrunks);
+router.get('/sip/outbound', authMiddleware, listOutboundTrunks);
+router.patch('/sip/inbound/:id', authMiddleware, updateInboundTrunk);
+router.patch('/sip/outbound/:id', authMiddleware, updateOutboundTrunk);
+router.delete('/sip/:id', authMiddleware, deleteTrunk);
 export default router;

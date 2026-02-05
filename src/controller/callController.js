@@ -22,7 +22,7 @@ const sipParticipantOptions = {
     waitUntilAnswered: true
 };
 
-export async function initiateCall(number, roomname, info, agentId = null) {
+export async function initiateCall(number, roomname, info, agentId = null, userTrunkId = null) {
     try {
         if (!number || !roomname) {
             throw new Error('Phone number and room name are required');
@@ -42,7 +42,7 @@ export async function initiateCall(number, roomname, info, agentId = null) {
         });
         console.log('Room created with metadata:', room);
 
-        const participant = await createSipCall(number, room.name);
+        const participant = await createSipCall(number, room.name, userTrunkId);
 
         return {
             message: 'Call initiated successfully',
@@ -55,10 +55,17 @@ export async function initiateCall(number, roomname, info, agentId = null) {
     }
 }
 
-async function createSipCall(phoneNumber, roomName) {
+async function createSipCall(phoneNumber, roomName, userTrunkId = null) {
     try {
+        // Use provided trunkId or fall back to environment variable
+        const activeTrunkId = userTrunkId || trunkId;
+        
+        if (!activeTrunkId) {
+            throw new Error('No SIP trunk ID provided or configured');
+        }
+        
         const participant = await sipClient.createSipParticipant(
-            trunkId,
+            activeTrunkId,
             phoneNumber,
             roomName,
             sipParticipantOptions
@@ -187,7 +194,7 @@ export function parseSipStatusFromResult(result) {
     return { code, status };
 }
 
-export const makeCallHelper = async (number, roomname, info, userId, agentId) => {
+export const makeCallHelper = async (number, roomname, info, userId, agentId, trunkId = null) => {
     // agentId is now required
     if (!agentId) {
         throw new Error('agentId is required to make a call');
@@ -213,7 +220,7 @@ export const makeCallHelper = async (number, roomname, info, userId, agentId) =>
     }
 
     try {
-        const result = await initiateCall(number, roomname, info, agentId);
+        const result = await initiateCall(number, roomname, info, agentId, trunkId);
         const { code: successCode, status: successStatus } = parseSipStatusFromResult(result);
         await createCallLog(number, roomname, 0, metadata, userId, successStatus, successCode);
         return result;
@@ -230,7 +237,7 @@ export const makeCallHelper = async (number, roomname, info, userId, agentId) =>
 };
 
 export const makeCall = async (req, res) => {
-    const { number, info, roomname, agentId } = req.body;
+    const { number, info, roomname, agentId, trunkId } = req.body;
 
     // Require agentId
     if (!agentId) {
@@ -241,7 +248,7 @@ export const makeCall = async (req, res) => {
     }
 
     try {
-        const result = await makeCallHelper(number, roomname, info, req.user.id, agentId);
+        const result = await makeCallHelper(number, roomname, info, req.user.id, agentId, trunkId);
         res.json(result);
     } catch (error) {
         const { code: failureCode, status: failureStatus } = extractSipStatusFromError(error);
@@ -251,5 +258,43 @@ export const makeCall = async (req, res) => {
             sipStatus: failureStatus,
             sipStatusCode: failureCode
         });
+    }
+};
+
+export const updateCallLogData = async (req, res) => {
+    try {
+        const { roomname, transcript, report, analytics } = req.body;
+
+        if (!roomname) {
+            return res.status(400).json({ error: 'roomname is required' });
+        }
+
+        // Find the call log first to ensure it exists
+        const existingLog = await prisma.callLogs.findUnique({
+            where: { roomname }
+        });
+
+        if (!existingLog) {
+            return res.status(404).json({ error: 'Call log not found' });
+        }
+
+        // Update the call log with new data
+        const updatedCallLog = await prisma.callLogs.update({
+            where: { roomname },
+            data: {
+                transcript: transcript || existingLog.transcript,
+                report: report || existingLog.report,
+                analytics: analytics || existingLog.analytics
+            }
+        });
+
+        res.json({ 
+            success: true, 
+            message: 'Call log updated successfully',
+            callLog: updatedCallLog 
+        });
+    } catch (error) {
+        console.error('Error updating call log data:', error);
+        res.status(500).json({ error: 'Failed to update call log data' });
     }
 };
