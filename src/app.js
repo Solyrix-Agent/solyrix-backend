@@ -9,8 +9,14 @@ import { connectRedis } from "./helper/redis.js";
 import { startWorker } from "./workers/batchWorker.js";
 
 const app = express();
+
 app.use(cors({
-    origin: "*"
+    origin: true,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    exposedHeaders: ['Content-Range', 'X-Content-Range'],
+    maxAge: 600
 }));
 
 app.post('/webhook', express.raw({ type: ['application/json', 'application/webhook+json'] }), handleWebhook);
