@@ -117,6 +117,9 @@ export const createCallLog = async (destination, roomname, duration, metadata, u
                 sipStatusCode: sipStatusCode,
                 duration: duration,
                 metadata: callLogMetadataSchema.parse(metadata),
+                transcript: {},
+                report: {},
+                analytics: {},
                 userId: userId,
             },
         });
