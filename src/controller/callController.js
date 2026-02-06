@@ -97,6 +97,9 @@ export const getCallLogs = async (req, res) => {
                 duration: true,
                 metadata: true,
                 createdAt: true,
+                transcript: true,
+                report: true,
+                analytics: true,
             },
         });
         res.json(callLogs);
@@ -205,10 +208,7 @@ export const makeCallHelper = async (number, roomname, info, userId, agentId, tr
 
     const metadata = {
         roomname: roomname,
-        reportUrl: process.env.REPORT_URL + roomname + '.json',
-        analyticsUrl: process.env.ANALYTICS_URL + roomname + '.json',
-        recordingUrl: process.env.RECORDING_URL + roomname + '.ogg',
-        transcriptUrl: process.env.TRANSCRIPT_URL + roomname + '.json'
+        recordingUrl: process.env.RECORDING_URL + roomname + '.ogg'
     };
 
     // Validate agent exists
